@@ -9,7 +9,7 @@
   "author": "",
   "license": "GPL-3.0-or-later",
   "dependencies": {
-    "base32768": "^2.0.1",
-    "@spruceid/didkit-wasm": "^0.3.0-alpha0"
+    "@spruceid/didkit-wasm": "^0.3.0-alpha0",
+    "base32768": "^2.0.2"
   }
 }
