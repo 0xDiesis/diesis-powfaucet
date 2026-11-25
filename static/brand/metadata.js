@@ -7,8 +7,8 @@ export const diesisProductIdentities = {
     icon: "diesis",
     host: "0xdiesis.com",
     kicker: "THE DIESIS ECOSYSTEM",
-    headline: ["One network.", "Yours to explore."],
-    summary: "Explore. Build. Connect.",
+    headline: ["Many voices.", "One network."],
+    summary: "An EVM blockchain with concurrent consensus and verifiable state.",
   },
   portal: {
     name: "Diesis Portal",
@@ -73,7 +73,8 @@ export function renderDiesisFavicons(app                 )         {
     throw new Error("Unknown Diesis product identity.");
   return [
     `<link data-diesis-head data-diesis-favicon="${app}" rel="icon" type="image/x-icon" sizes="any" href="/brand/favicon-${app}.ico" />`,
-    `<link data-diesis-head data-diesis-favicon="${app}" rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-${app}-32.png" />`,
+    `<link data-diesis-head data-diesis-favicon="${app}" rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-${app}-light-32.png" media="(prefers-color-scheme: light)" />`,
+    `<link data-diesis-head data-diesis-favicon="${app}" rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-${app}-dark-32.png" media="(prefers-color-scheme: dark)" />`,
     `<link data-diesis-head data-diesis-favicon="${app}" rel="icon" type="image/svg+xml" href="/brand/favicon-${app}.svg" />`,
     `<link data-diesis-head rel="apple-touch-icon" sizes="180x180" href="/brand/apple-touch-${app}.png" />`,
     `<link data-diesis-head rel="manifest" href="/brand/${app}.webmanifest" />`,
@@ -134,6 +135,7 @@ export function renderDiesisHead(page                    )         {
   if (!Object.hasOwn(diesisProductIdentities, page.app))
     throw new Error("Unknown Diesis product identity.");
   const site = product.name;
+  const imageAlt = `${site}. ${product.headline.join(" ")} ${product.summary}`;
   const image = origin
     ? new URL(`/brand/social-${page.app}.png`, origin).href
     : undefined;
@@ -165,17 +167,9 @@ export function renderDiesisHead(page                    )         {
           tag("property", "og:image:type", "image/png"),
           tag("property", "og:image:width", "1200"),
           tag("property", "og:image:height", "630"),
-          tag(
-            "property",
-            "og:image:alt",
-            `${site}. One ecosystem. Many ways in.`,
-          ),
+          tag("property", "og:image:alt", imageAlt),
           tag("name", "twitter:image", image),
-          tag(
-            "name",
-            "twitter:image:alt",
-            `${site}. One ecosystem. Many ways in.`,
-          ),
+          tag("name", "twitter:image:alt", imageAlt),
         ]
       : []),
   ].join("\n");
@@ -193,11 +187,20 @@ export function updateBrowserThemeColor() {
       .forEach((element) => element.setAttribute("content", color));
   const theme =
     document.documentElement.dataset.diesisTheme === "dark" ? "dark" : "light";
+  const seen = new Set        ();
   document
     .querySelectorAll                 ("link[data-diesis-favicon]")
     .forEach((link) => {
       const app = link.dataset.diesisFavicon;
       if (!app || !Object.hasOwn(diesisProductIdentities, app)) return;
+      // The OS-scoped light/dark pair collapses to one link once the app
+      // theme is known, so an explicit preference wins over the OS scheme.
+      const key = `${app} ${link.type}`;
+      if (link.media && seen.has(key)) {
+        link.remove();
+        return;
+      }
+      seen.add(key);
       const suffix =
         link.type === "image/svg+xml"
           ? ".svg"
@@ -205,6 +208,7 @@ export function updateBrowserThemeColor() {
             ? "-32.png"
             : ".ico";
       link.setAttribute("href", `/brand/favicon-${app}-${theme}${suffix}`);
+      link.removeAttribute("media");
     });
 }
 

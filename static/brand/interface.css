@@ -1,5 +1,67 @@
 /* Signal: the portable Diesis interface theme. Import after system.css.
  * Brand and app identity colors are separate from transaction/availability states. */
+/* Self-hosted type triad (SIL OFL 1.1; licenses beside the files).
+ * Newsreader is the optical editorial serif, IBM Plex Sans carries interface
+ * text and IBM Plex Mono sets figures, indices and identifiers. The static Plex
+ * cuts declare weight ranges so intermediate token weights (550, 650, 720)
+ * resolve to a designed cut instead of synthetic bolding. */
+@font-face {
+  font-family: "Newsreader";
+  src: url("/brand/fonts/newsreader-latin-roman.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Newsreader";
+  src: url("/brand/fonts/newsreader-latin-italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("/brand/fonts/ibm-plex-sans-latin-400.woff2") format("woff2");
+  font-weight: 100 449;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("/brand/fonts/ibm-plex-sans-latin-500.woff2") format("woff2");
+  font-weight: 450 549;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("/brand/fonts/ibm-plex-sans-latin-600.woff2") format("woff2");
+  font-weight: 550 669;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Sans";
+  src: url("/brand/fonts/ibm-plex-sans-latin-700.woff2") format("woff2");
+  font-weight: 670 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/brand/fonts/ibm-plex-mono-latin-400.woff2") format("woff2");
+  font-weight: 100 449;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/brand/fonts/ibm-plex-mono-latin-500.woff2") format("woff2");
+  font-weight: 450 549;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("/brand/fonts/ibm-plex-mono-latin-600.woff2") format("woff2");
+  font-weight: 550 900;
+  font-display: swap;
+}
+
 :root,
 :root[data-diesis-theme="light"] {
   --ds-bg: #f4f0e9;
@@ -15,6 +77,9 @@
   --ds-error: #ac233f;
   --ds-success: #276448;
   --ds-warning: #87500d;
+  --ds-stage-propose: #8e3d25;
+  --ds-stage-order: #68428a;
+  --ds-stage-verify: #276448;
   --diesis-surface-rgb: 244 240 233;
   --ds-warm: #79428e;
   --ds-shadow: 0 12px 40px #3925380c;
@@ -43,6 +108,9 @@
   --ds-error: #ff9db4;
   --ds-success: #91c7a8;
   --ds-warning: #edc272;
+  --ds-stage-propose: #efb08a;
+  --ds-stage-order: #d4bcf7;
+  --ds-stage-verify: #91c7a8;
   --diesis-surface-rgb: 28 25 34;
   --ds-warm: #cbb3ee;
   --ds-shadow: 0 12px 40px #00000018;
@@ -63,10 +131,19 @@
   --ds-content-max: 1280px;
   --ds-page-gutter: 48px;
   --ds-sidebar-width: 240px;
-  --diesis-font-editorial:
-    "Iowan Old Style", "Palatino Linotype", Georgia, serif;
-  --diesis-font-display: "Avenir Next", ui-sans-serif, system-ui, sans-serif;
-  --diesis-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --diesis-font-editorial: var(--diesis-font-serif);
+  --diesis-font-display: var(--diesis-font-sans);
+  --ds-surface-raised: color-mix(in srgb, var(--ds-panel) 90%, var(--ds-bg));
+  --ds-staff-lines: repeating-linear-gradient(
+    to bottom,
+    transparent 0 23px,
+    color-mix(in srgb, var(--ds-ink) 7%, transparent) 23px 24px
+  );
+  --ds-paper-grain: repeating-linear-gradient(
+    105deg,
+    transparent 0 5px,
+    color-mix(in srgb, var(--ds-ink) 2%, transparent) 5px 6px
+  );
   --color-surface: var(--ds-bg);
   --color-surface-elevated: var(--ds-panel);
   --color-surface-sunken: var(--ds-subtle);
@@ -307,8 +384,8 @@ p {
   display: flex;
   flex: 0 0 auto;
   padding: 2px;
-  border: 1px solid var(--ds-line);
-  border-radius: 8px;
+  border: 1px solid var(--ds-control-border);
+  border-radius: 2px;
   background: var(--ds-panel);
 }
 .theme-control button {
@@ -318,13 +395,18 @@ p {
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: 7px;
+  border-radius: 2px;
   color: var(--ds-muted);
   background: transparent;
 }
-.theme-control button:is(:hover, .is-active) {
+.theme-control button:hover {
   background: var(--ds-subtle);
   color: var(--ds-ink);
+}
+.theme-control button.is-active {
+  color: var(--ds-accent);
+  background: var(--ds-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--ds-accent);
 }
 .ds-menu-button,
 .ds-close-button,
@@ -334,8 +416,8 @@ p {
   width: 44px;
   height: 44px;
   flex: 0 0 auto;
-  border: 1px solid var(--ds-line);
-  border-radius: 8px;
+  border: 1px solid var(--ds-control-border);
+  border-radius: 2px;
   color: var(--ds-ink);
   background: var(--ds-panel);
 }
@@ -367,14 +449,12 @@ p {
   margin: 0 0 0 auto;
   padding: 24px;
   border: 0;
-  border-left: 1px solid var(--ds-line);
+  border-left: 1px solid var(--ds-control-border);
   color: var(--ds-ink);
   background: var(--ds-panel);
-  box-shadow: var(--ds-shadow);
 }
 .ds-drawer::backdrop {
   background: #18121fba;
-  backdrop-filter: blur(3px);
 }
 .ds-drawer-frame {
   padding: 0;
@@ -427,7 +507,7 @@ p {
   align-items: center;
   gap: 12px;
   min-height: 44px;
-  border-radius: 7px;
+  border-radius: 2px;
   padding: 8px 12px;
   color: var(--ds-muted);
   font-size: 0.9375rem;
@@ -440,6 +520,7 @@ p {
 }
 .ds-nav-link[aria-current="page"],
 .ds-nav-link.is-active {
+  box-shadow: inset 2px 0 var(--ds-app-color, var(--ds-accent));
   color: var(--ds-app-color, var(--ds-accent));
   background: color-mix(
     in srgb,
@@ -460,7 +541,7 @@ p {
   gap: 12px;
   min-height: 48px;
   border: 1px solid var(--ds-accent);
-  border-radius: 8px;
+  border-radius: 2px;
   padding: 10px 20px;
   color: var(--ds-on-accent);
   background: var(--ds-accent);
@@ -474,14 +555,13 @@ p {
 }
 .ds-action:hover,
 .cta-link:hover {
-  box-shadow: 0 0 0 3px var(--ds-accent-soft);
-  transform: translateY(-1px);
+  box-shadow: inset 0 -2px currentColor;
 }
 .ds-action.is-secondary,
 .cta-link.is-secondary {
-  border-color: var(--ds-line);
+  border-color: var(--ds-control-border);
   color: var(--ds-ink);
-  background: transparent;
+  background: var(--ds-panel);
 }
 .ds-badge {
   display: inline-flex;
@@ -510,6 +590,295 @@ p {
 }
 .page-header > * {
   margin: 0;
+}
+.ds-editorial-kicker::before {
+  width: 24px;
+  border-top: 2px solid currentColor;
+  content: "";
+}
+.ds-editorial-kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ds-app-color, var(--ds-accent));
+}
+/* Masthead: an open, ruled title block for inner pages. A heavy ink rule
+ * opens the page, a hairline closes it, and the product accent marks the
+ * kicker. Add `.ds-masthead-aside` (a specimen plate or reading index) as the
+ * last child to fill the right column; without it the block stays one column. */
+.ds-masthead,
+.ds-editorial-header {
+  max-width: none;
+  padding-block: clamp(20px, 2.6vw, 32px) clamp(20px, 2.4vw, 30px);
+  border-top: 2px solid var(--ds-ink);
+  border-bottom: 1px solid var(--ds-control-border);
+}
+.ds-masthead > *,
+.ds-editorial-header > * {
+  max-width: 62ch;
+}
+.ds-masthead:has(> .ds-masthead-aside),
+.ds-editorial-header:has(> .ds-masthead-aside) {
+  grid-template-columns: minmax(0, 1.1fr) minmax(280px, 0.9fr);
+  column-gap: clamp(28px, 4vw, 64px);
+  align-items: start;
+}
+.ds-masthead:has(> .ds-masthead-aside) > :not(.ds-masthead-aside),
+.ds-editorial-header:has(> .ds-masthead-aside) > :not(.ds-masthead-aside) {
+  grid-column: 1;
+}
+/* The aside spans spare implicit rows; zero row gaps keep those rows empty and
+ * margins space the copy instead. */
+.ds-masthead:has(> .ds-masthead-aside),
+.ds-editorial-header:has(> .ds-masthead-aside) {
+  row-gap: 0;
+}
+.ds-masthead:has(> .ds-masthead-aside) > :not(.ds-masthead-aside) + :not(.ds-masthead-aside),
+.ds-editorial-header:has(> .ds-masthead-aside) > :not(.ds-masthead-aside) + :not(.ds-masthead-aside) {
+  margin-top: 14px;
+}
+.ds-masthead-aside {
+  grid-column: 2;
+  grid-row: 1 / span 12;
+  align-self: start;
+  max-width: none;
+}
+.ds-editorial-header .diesis-page-title,
+.ds-masthead .diesis-page-title {
+  max-width: 18ch;
+  font: 400 clamp(2.5rem, 4.4vw, 4rem)/1.02 var(--diesis-font-editorial);
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1023px) {
+  .ds-masthead:has(> .ds-masthead-aside),
+  .ds-editorial-header:has(> .ds-masthead-aside) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ds-masthead-aside {
+    grid-column: 1;
+    grid-row: auto;
+    margin-top: 8px;
+  }
+}
+.ds-editorial-heading {
+  text-wrap: balance;
+  font: 400 clamp(1.9rem, 3.3vw, 2.875rem)/1.08 var(--diesis-font-editorial);
+  letter-spacing: -0.026em;
+}
+/* Plain porcelain canvas. Engraved staff and hatch textures live only inside
+ * `.ds-figure` and `.ds-specimen` plates, never behind running text. */
+.ds-editorial-field {
+  background: var(--ds-bg);
+}
+
+/* Ruled list: open, hairline-separated rows instead of boxed tiles.
+ * Use `.is-two-column` for a two-up directory; rows keep an index, glyph,
+ * text and trailing arrow on every width. */
+.ds-ruled-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  column-gap: clamp(24px, 4vw, 56px);
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--ds-control-border);
+  list-style: none;
+}
+.ds-ruled-list.is-two-column {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ds-ruled-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  min-height: 72px;
+  padding: 14px 10px 14px 0;
+  border-bottom: 1px solid var(--ds-line);
+  color: var(--ds-ink);
+  text-decoration: none;
+  transition: background-color 160ms;
+}
+.ds-ruled-item:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--ds-app-color, var(--ds-accent)) 6%, transparent);
+}
+.ds-ruled-item:is(:hover, :focus-visible) strong {
+  color: var(--ds-app-color, var(--ds-accent));
+}
+.ds-ruled-index {
+  min-width: 2ch;
+  padding-inline-start: 4px;
+  color: var(--ds-muted);
+  font: 500 0.75rem/1 var(--diesis-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.ds-ruled-glyph {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  color: var(--ds-app-color, var(--ds-accent));
+}
+.ds-ruled-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.ds-ruled-text strong {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.ds-ruled-text small {
+  color: var(--ds-muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+.ds-ruled-item > .ds-icon:last-child {
+  color: var(--ds-muted);
+  transition: transform 160ms;
+}
+.ds-ruled-item:is(:hover, :focus-visible) > .ds-icon:last-child {
+  color: var(--ds-app-color, var(--ds-accent));
+  transform: translateX(2px);
+}
+@media (max-width: 700px) {
+  .ds-ruled-list.is-two-column {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ds-ruled-item {
+    gap: 10px;
+    min-height: 64px;
+    padding-block: 12px;
+  }
+}
+
+/* Figure: an engraved plate with a mono caption strip, a clipped textured
+ * field and an optional footer strip for legends. Texture never leaves it. */
+.ds-figure {
+  display: grid;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--ds-control-border);
+  border-radius: 2px;
+  background: var(--ds-panel);
+}
+.ds-figure-head,
+.ds-figure-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px clamp(12px, 2vw, 20px);
+  color: var(--ds-muted);
+  font: 500 0.75rem/1.35 var(--diesis-font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ds-figure-head {
+  border-bottom: 1px solid var(--ds-line);
+}
+.ds-figure-foot {
+  border-top: 1px solid var(--ds-line);
+}
+.ds-figure-field {
+  position: relative;
+  overflow: hidden;
+  background:
+    var(--ds-staff-lines),
+    var(--ds-paper-grain),
+    var(--ds-bg);
+}
+
+/* Specimen plate: compact key/value facts with copy affordances, set in the
+ * technical mono like a type specimen or engraver's proof. */
+.ds-specimen {
+  display: grid;
+  min-width: 0;
+  border: 1px solid var(--ds-control-border);
+  border-radius: 2px;
+  background: var(--ds-panel);
+}
+.ds-specimen-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 38px;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--ds-line);
+  color: var(--ds-muted);
+  font: 500 0.75rem/1.35 var(--diesis-font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ds-specimen-head > :first-child {
+  margin: 0;
+  color: var(--ds-ink);
+  font: inherit;
+  letter-spacing: inherit;
+}
+.ds-specimen-head > :last-child:not(:first-child) {
+  color: var(--ds-app-color, var(--ds-accent));
+}
+.ds-specimen-rows {
+  display: grid;
+  margin: 0;
+}
+.ds-specimen-row {
+  display: grid;
+  grid-template-columns: var(--ds-specimen-label-width, 5.5rem) minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 2px 6px 2px 16px;
+  border-top: 1px solid var(--ds-line);
+}
+.ds-specimen-row:first-child {
+  border-top: 0;
+}
+.ds-specimen-row dt {
+  color: var(--ds-muted);
+  font-size: 0.8125rem;
+}
+.ds-specimen-row dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--ds-ink);
+  font: 500 0.9375rem/1.35 var(--diesis-font-mono);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.ds-specimen-row > .ds-copy-control,
+.ds-specimen-row > .ds-icon {
+  justify-self: end;
+}
+.ds-specimen-link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 4px 14px 4px 16px;
+  border-top: 1px solid var(--ds-line);
+  color: var(--ds-ink);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+.ds-specimen-link:first-child {
+  border-top: 0;
+}
+.ds-specimen-link > span:first-child {
+  color: var(--ds-muted);
+  font: 500 0.75rem/1 var(--diesis-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.ds-specimen-link:is(:hover, :focus-visible) {
+  color: var(--ds-app-color, var(--ds-accent));
+  background: color-mix(in srgb, var(--ds-app-color, var(--ds-accent)) 6%, transparent);
 }
 .diesis-page-title {
   margin: 0;
@@ -554,6 +923,11 @@ p {
   border-radius: 8px;
   background: var(--ds-panel);
 }
+.ds-signal-surface {
+  border: 1px solid var(--ds-control-border);
+  border-radius: 2px;
+  background: var(--ds-surface-raised);
+}
 .info-panel h2,
 .tool-panel h2,
 .info-card h2 {
@@ -596,6 +970,22 @@ p {
     var(--ds-panel)
   );
   border-radius: 8px;
+}
+.ds-symbol-tile {
+  display: inline-grid;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid var(--ds-control-border);
+  border-inline-start: 2px solid currentColor;
+  border-radius: 2px;
+  color: var(--ds-app-color, var(--ds-accent));
+  background: color-mix(
+    in srgb,
+    var(--ds-app-color, var(--ds-accent)) 4%,
+    var(--ds-panel)
+  );
 }
 .info-card > .feature-icon {
   color: var(--ds-app-color, var(--ds-accent));
@@ -812,6 +1202,7 @@ html:has(.ds-app-header) {
   );
 }
 .ds-app-header {
+  container-type: inline-size;
   position: sticky;
   top: var(--ds-app-stripe-width);
   z-index: 30;
@@ -866,19 +1257,29 @@ html:has(.ds-app-header) {
   justify-content: center;
   flex: 1;
   min-width: 0;
-  gap: 24px;
+  gap: clamp(0px, 0.8vw, 12px);
 }
 .ds-header-navigation > a {
+  position: relative;
   display: inline-flex;
   align-items: center;
+  gap: 7px;
+  min-width: 44px;
   min-height: 44px;
+  padding-inline: 12px;
   color: var(--ds-muted);
   font: 550 0.9375rem var(--diesis-font-sans);
   text-decoration: none;
   white-space: nowrap;
 }
-.ds-header-navigation > a:is(:hover, [aria-current="page"]) {
+.ds-header-navigation > a:is(:hover, [aria-current="page"], .router-link-active) {
   color: var(--ds-app-color, var(--ds-accent));
+}
+.ds-header-navigation > a:is([aria-current="page"], .router-link-active)::after {
+  position: absolute;
+  inset: auto 12px 1px;
+  border-bottom: 2px solid currentColor;
+  content: "";
 }
 .ds-header-controls {
   display: flex;
@@ -898,10 +1299,78 @@ html:has(.ds-app-header) {
     display: none;
   }
 }
+@container (inline-size < 980px) {
+  .ds-header-navigation {
+    display: none;
+  }
+}
 @media (max-width: 520px) {
   .ds-header-brand .ds-lockup-product {
     position: absolute;
     inset-inline-start: 0;
     top: calc(100% + 2px);
   }
+}
+
+.ds-footer {
+  background: var(--ds-panel);
+  border-top: 1px solid var(--ds-control-border);
+}
+.ds-footer-cta,
+.ds-footer-content,
+.ds-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.ds-footer-cta {
+  gap: 18px 36px;
+  padding-block: clamp(24px, 4vw, 48px);
+  border-bottom: 1px solid var(--ds-control-border);
+}
+.ds-footer-cta h2 {
+  margin: 0;
+}
+.ds-footer-actions {
+  justify-content: flex-start;
+  gap: 10px;
+}
+.ds-footer-content {
+  align-items: flex-start;
+  gap: 32px 48px;
+  padding-block: clamp(28px, 4vw, 48px);
+}
+.ds-footer .ds-lockup {
+  --ds-lockup-height: 26px;
+}
+.ds-footer-tagline {
+  margin: 10px 0 4px;
+  font: 400 1.5rem/1.15 var(--diesis-font-editorial);
+}
+.ds-footer-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--ds-muted);
+  font: 0.75rem/1.5 var(--diesis-font-mono);
+}
+.ds-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px clamp(18px, 5vw, 64px);
+}
+.ds-footer-links a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--ds-ink);
+  font-size: 0.875rem;
+  text-decoration: none;
+}
+.ds-footer-links a:hover {
+  color: var(--ds-accent);
+  text-decoration: underline;
 }
