@@ -1,5 +1,5 @@
 # Shared build toolchain
-FROM --platform=$BUILDPLATFORM node:26.12.1-slim AS build-env
+FROM --platform=$BUILDPLATFORM node:26.12.1-slim@sha256:94816674c62774da0d099a947bf4613b9e1972a2733abd0d0cd80e795f8411d0 AS build-env
 RUN npm install --global --ignore-scripts pnpm@12.6.0
 WORKDIR /build
 
@@ -23,12 +23,12 @@ COPY ./faucet-client faucet-client
 RUN pnpm --dir faucet-client run build
 
 # final stage
-FROM nginxinc/nginx-unprivileged:1.27
+FROM nginxinc/nginx-unprivileged:1.27@sha256:f9dfa9c20b2b0b7c5cc830374f22f23dee3f750b6c5291ca7e0330b5c88e6403
 
 USER root
 
 # Copy Node and install its runtime libraries and CA certificates.
-COPY --from=node:26.12.1-slim /usr/local/bin/node /usr/local/bin/node
+COPY --from=node:26.12.1-slim@sha256:94816674c62774da0d099a947bf4613b9e1972a2733abd0d0cd80e795f8411d0 /usr/local/bin/node /usr/local/bin/node
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates libatomic1 \
     && rm -rf /var/lib/apt/lists/* \
     && update-ca-certificates \
@@ -38,11 +38,10 @@ WORKDIR /app
 COPY --from=build-server-env /build/bundle ./bundle
 COPY --from=build-client-env /build/static ./static
 COPY ./faucet-config.example.yaml .
-RUN cp ./static/index.html ./static/index.seo.html \
-    && chmod 777 ./static/index.seo.html
+RUN install -o nginx -g nginx -m 0644 ./static/index.html ./static/index.seo.html
 
 # Writable data directory for config, database, and other runtime files
-RUN mkdir -p /data && chmod 777 /data
+RUN install -d -o nginx -g nginx -m 0755 /data
 
 # nginx config: serves static files directly, proxies /api/ and /ws/ to node backend
 COPY ./docker/nginx.conf /etc/nginx/conf.d/default.conf
@@ -52,4 +51,5 @@ USER nginx
 WORKDIR /data
 
 EXPOSE 8080
+STOPSIGNAL SIGTERM
 ENTRYPOINT [ "/entrypoint.sh" ]

@@ -9,8 +9,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -26,11 +24,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
       - name: Setup Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
@@ -40,7 +40,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Restore Doublcov history
-        uses: actions/cache/restore@v5
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: .doublcov/history.json
           key: doublcov-history-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -54,22 +54,25 @@ jobs:
           pnpm run test-coverage
 
       - name: Build Doublcov report
-        uses: doublesharp/doublcov@v0
-        with:
-          version: latest
-          command: build
-          args: --lcov coverage/lcov.info --sources . --out coverage/report --history .doublcov/history.json --mode static
+        run: |
+          doublcov="$RUNNER_TEMP/doublcov-linux-x64"
+          curl --fail --silent --show-error --location --output "$doublcov" \
+            https://github.com/0xdoublesharp/doublcov/releases/download/v0.4.6/doublcov-linux-x64
+          printf '%s  %s\n' '67518feae1b3912af7916666b6e51513fdc86c184de8b823b2cca4065b1d3747' "$doublcov" \
+            | sha256sum --check --strict
+          chmod 0755 "$doublcov"
+          "$doublcov" build --lcov coverage/lcov.info --sources . --out coverage/report --history .doublcov/history.json --mode static
 
       - name: Save Doublcov history
         if: always() && hashFiles('.doublcov/history.json') != ''
-        uses: actions/cache/save@v5
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: .doublcov/history.json
           key: doublcov-history-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Upload Doublcov report
         if: always() && hashFiles('coverage/report/index.html') != ''
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: doublcov-report
           path: coverage/report
@@ -77,7 +80,7 @@ jobs:
 
       - name: Upload coverage data
         if: always() && hashFiles('coverage/lcov.info') != ''
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: doublcov-data
           path: |
@@ -102,7 +105,7 @@ jobs:
 
       - name: Upload Pages artifact
         if: vars.ENABLE_PAGES_PUBLISH == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master' && hashFiles('pages/coverage/index.html') != ''
-        uses: actions/upload-pages-artifact@v5
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: pages
 
@@ -123,6 +126,10 @@ jobs:
 
   pages:
     name: Publish coverage page
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     needs: doublcov
     if: vars.ENABLE_PAGES_PUBLISH == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
@@ -131,11 +138,11 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}coverage/
     steps:
       - name: Configure Pages
-        uses: actions/configure-pages@v6
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
       - name: Write Pages summary
         run: |

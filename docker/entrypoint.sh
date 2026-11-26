@@ -1,33 +1,62 @@
 #!/bin/bash
 set -e
 
-if [ -z "$DISABLE_NGINX" ]; then
-  # Enable nginx access log to stdout if requested
-  if [ "$FAUCET_NGINX_LOG" = "1" ]; then
-    sed -i 's/access_log off/access_log \/dev\/stdout/' /etc/nginx/conf.d/default.conf
+if [[ -n ${DISABLE_NGINX:-} ]]; then
+  exec node --no-deprecation /app/bundle/powfaucet.cjs "$@"
+fi
+
+if [[ ${FAUCET_NGINX_LOG:-} == 1 ]]; then
+  sed -i 's/access_log off/access_log \/dev\/stdout/' /etc/nginx/conf.d/default.conf
+fi
+
+export FAUCET_SERVER_PORT=8082
+export FAUCET_HTTP_PROXY_OFFSET=1
+
+stop_services() {
+  trap '' TERM INT QUIT
+  trap - CHLD
+  if [[ -n $nginx_pid ]]; then
+    kill -QUIT "$nginx_pid" 2>/dev/null || true
+  fi
+  if [[ -n $node_pid ]]; then
+    kill -TERM "$node_pid" 2>/dev/null || true
+  fi
+  wait
+}
+
+check_services() {
+  local status=0
+  if ! kill -0 "$nginx_pid" 2>/dev/null; then
+    wait "$nginx_pid" || status=$?
+    nginx_pid=
+  elif ! kill -0 "$node_pid" 2>/dev/null; then
+    wait "$node_pid" || status=$?
+    node_pid=
+  else
+    return 0
   fi
 
-  # Override server port and proxy offset for internal nginx proxy
-  export FAUCET_SERVER_PORT=8082
-  export FAUCET_HTTP_PROXY_OFFSET=1
+  stop_services
+  # Either service exiting on its own makes the container unhealthy.
+  exit "$((status == 0 ? 1 : status))"
+}
 
-  # Start nginx in background
-  nginx -g 'daemon off;' &
-  NGINX_PID=$!
-fi
+# Defer signals during startup until both child PIDs have been recorded.
+stopping=false
+trap 'stopping=true' TERM INT QUIT
 
-# Forward signals to child processes for graceful shutdown
-trap 'kill "$NODE_PID" ${NGINX_PID:+"$NGINX_PID"} 2>/dev/null || true; wait; exit' SIGTERM SIGINT
-
-# Start the Node.js backend in foreground
+nginx -g 'daemon off;' &
+nginx_pid=$!
 node --no-deprecation /app/bundle/powfaucet.cjs "$@" &
-NODE_PID=$!
-EXIT_CODE=0
-wait "$NODE_PID" || EXIT_CODE=$?
+node_pid=$!
 
-# Kill nginx when node exits (if running)
-if [ -n "${NGINX_PID:-}" ]; then
-  kill "$NGINX_PID" 2>/dev/null || true
-  wait "$NGINX_PID" 2>/dev/null || true
+trap 'stop_services; exit 0' TERM INT QUIT
+if [[ $stopping == true ]]; then
+  stop_services
+  exit 0
 fi
-exit "$EXIT_CODE"
+
+trap check_services CHLD
+# Catch a child that finished before the SIGCHLD trap was installed.
+check_services
+wait
