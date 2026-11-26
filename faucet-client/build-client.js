@@ -1,39 +1,21 @@
 import fs from 'fs';
 import path from 'path';
-import util from 'util';
 import webpack from 'webpack';
-import babel from "@babel/core";
 import webpackConfig from './webpack.config.js';
 
-let distDir = path.join(import.meta.dirname, 'dist');
-if(fs.existsSync(distDir))
-  fs.rmdirSync(distDir, { recursive: true });
+const distDir = path.join(import.meta.dirname, 'dist');
+const staticDir = path.join(import.meta.dirname, '..', 'static');
+const assets = [
+  ['css', 'powfaucet.css'],
+  ['js', 'powfaucet.js'],
+  ['js', 'powfaucet-worker-sc.js'],
+  ['js', 'powfaucet-worker-cn.js'],
+  ['js', 'powfaucet-worker-a2.js'],
+  ['js', 'powfaucet-worker-nm.js'],
+];
+
+fs.rmSync(distDir, { recursive: true, force: true });
 fs.mkdirSync(distDir);
-
-function copyIfFound(filename, dstpath, dstname) {
-  let srcFile = path.join(distDir, filename);
-  if(!dstname)
-    dstname = filename;
-  if(!fs.existsSync(srcFile))
-    return false;
-  fs.copyFileSync(srcFile, path.join(dstpath, dstname));
-  return true;
-}
-
-function copyIfFoundOrRemove(filename, dstpath, dstname) {
-  if(!copyIfFound(filename, dstpath, dstname)) {
-    let dstfile = path.join(dstpath, dstname || filename);
-    if(fs.existsSync(dstfile))
-      fs.rmSync(dstfile);
-  }
-}
-
-function checkFileExists(filename, dstpath) {
-  let dstfile = path.join(dstpath, filename);
-  if(!fs.existsSync(dstfile)) {
-    throw "file not found: " + dstfile;
-  }
-}
 
 (new Promise((resolve, reject) => {
   console.log("Building pow-faucet-client...");
@@ -47,46 +29,32 @@ function checkFileExists(filename, dstpath) {
       hash: true,
     })));
 
+    if (res.hasErrors())
+      return reject(new Error(res.toString({ colors: false })));
+
     resolve(res.toString({
       colors: true
     }));
   });
 })).then((res) => {
   console.log(res);
-  
-  let staticPath = path.join(import.meta.dirname, "..", "static");
-  if(!fs.existsSync(path.join(staticPath, "js")))
-    fs.mkdirSync(path.join(staticPath, "js"));
-  if(!fs.existsSync(path.join(staticPath, "css")))
-    fs.mkdirSync(path.join(staticPath, "css"));
+  for (const [, filename] of assets) {
+    fs.accessSync(path.join(distDir, filename), fs.constants.R_OK);
+  }
+  for (const [directory, filename] of assets) {
+    const destination = path.join(staticDir, directory);
+    fs.mkdirSync(destination, { recursive: true });
+    fs.copyFileSync(path.join(distDir, filename), path.join(destination, filename));
 
-  copyIfFound("powfaucet.css", path.join(staticPath, "css"));
-  copyIfFoundOrRemove("powfaucet.css.map", path.join(staticPath, "css"));
-
-  copyIfFound("powfaucet.js", path.join(staticPath, "js"));
-  copyIfFoundOrRemove("powfaucet.js.map", path.join(staticPath, "js"));
-
-  copyIfFound("powfaucet-worker-sc.js", path.join(staticPath, "js"));
-  copyIfFoundOrRemove("powfaucet-worker-sc.js.map", path.join(staticPath, "js"));
-
-  copyIfFound("powfaucet-worker-cn.js", path.join(staticPath, "js"));
-  copyIfFoundOrRemove("powfaucet-worker-cn.js.map", path.join(staticPath, "js"));
-
-  copyIfFound("powfaucet-worker-a2.js", path.join(staticPath, "js"));
-  copyIfFoundOrRemove("powfaucet-worker-a2.js.map", path.join(staticPath, "js"));
-
-  copyIfFound("powfaucet-worker-nm.js", path.join(staticPath, "js"));
-  copyIfFoundOrRemove("powfaucet-worker-nm.js.map", path.join(staticPath, "js"));
-
+    const sourceMap = path.join(distDir, `${filename}.map`);
+    const destinationMap = path.join(destination, `${filename}.map`);
+    if (fs.existsSync(sourceMap)) {
+      fs.copyFileSync(sourceMap, destinationMap);
+    } else {
+      fs.rmSync(destinationMap, { force: true });
+    }
+  }
   console.log("finished");
-}).then(() => {
-  let staticPath = path.join(import.meta.dirname, "..", "static");
-  checkFileExists("powfaucet.css", path.join(staticPath, "css"));
-  checkFileExists("powfaucet.js", path.join(staticPath, "js"));
-  checkFileExists("powfaucet-worker-sc.js", path.join(staticPath, "js"));
-  checkFileExists("powfaucet-worker-cn.js", path.join(staticPath, "js"));
-  checkFileExists("powfaucet-worker-a2.js", path.join(staticPath, "js"));
-  checkFileExists("powfaucet-worker-nm.js", path.join(staticPath, "js"));
 }).catch((err) => {
   console.log("build failed: ", err);
   process.exit(1);

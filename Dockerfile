@@ -1,34 +1,38 @@
-# build-server env
-FROM --platform=$BUILDPLATFORM node:26.12.1-slim AS build-server-env
+# Shared build toolchain
+FROM --platform=$BUILDPLATFORM node:26.12.1-slim AS build-env
+RUN npm install --global --ignore-scripts pnpm@12.6.0
 WORKDIR /build
-COPY package*.json ./
-RUN npm ci
+
+# Build the server
+FROM build-env AS build-server-env
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
 COPY ./libs libs
 COPY ./tsconfig.json .
 COPY ./webpack.config.js .
 COPY ./src src
-RUN npm run bundle
+RUN pnpm run bundle
 
-# build-client env
-FROM --platform=$BUILDPLATFORM node:26.12.1-slim AS build-client-env
-WORKDIR /build
-COPY faucet-client/package*.json ./faucet-client/
+# Build the browser assets
+FROM build-env AS build-client-env
+COPY faucet-client/package.json faucet-client/pnpm-lock.yaml faucet-client/pnpm-workspace.yaml ./faucet-client/
+RUN pnpm --dir faucet-client install --frozen-lockfile
 COPY ./libs libs
 COPY ./static static
-RUN cd faucet-client && npm ci
 COPY ./faucet-client faucet-client
-RUN cd faucet-client && node ./build-client.js
+RUN pnpm --dir faucet-client run build
 
 # final stage
 FROM nginxinc/nginx-unprivileged:1.27
 
 USER root
 
-# Copy node binary from official image and install ca-certificates
+# Copy Node and install its runtime libraries and CA certificates.
 COPY --from=node:26.12.1-slim /usr/local/bin/node /usr/local/bin/node
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates libatomic1 \
     && rm -rf /var/lib/apt/lists/* \
-    && update-ca-certificates
+    && update-ca-certificates \
+    && node --version
 
 WORKDIR /app
 COPY --from=build-server-env /build/bundle ./bundle

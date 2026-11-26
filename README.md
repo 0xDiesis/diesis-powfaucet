@@ -16,18 +16,19 @@ This repo is the self-serve PoW faucet only. For a larger authenticated drip, pa
 ## Quick Start
 
 ```bash
-npm ci
-npm --prefix faucet-client ci
+pnpm install --frozen-lockfile
+pnpm --dir faucet-client install --frozen-lockfile
 cp faucet-config.diesis.example.yaml faucet-config.yaml
 # edit faucetSecret, ethRpcHost, ethWalletKey, and any operator-specific module settings
-npm run build-client
-npm run build
+pnpm run build-client
+pnpm run build
 node dist/app.js
 ```
 
-The server and client keep separate npm lockfiles. The Docker build uses `npm ci`
-for both stages so it installs the reviewed versions. Run `npm test` for the
-server suite and `npm --prefix faucet-client run check-types` for the browser types.
+Use the Node version in `.node-version` and the pnpm version in `package.json`.
+Run `pnpm test` for the server suite and `pnpm --dir faucet-client run check-types`
+for the browser types. See [Default image build](docs/default-image-build.md)
+for the Docker and build verification commands.
 
 The default Diesis sample config assumes:
 

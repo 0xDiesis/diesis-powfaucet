@@ -1,5 +1,12 @@
 .git
-node_modules
+**/node_modules
+**/dist
+/dist-test
+/bundle
+/bin
+/coverage
+/static/css/powfaucet*
+/static/js/powfaucet*
 static/index.seo.html
 faucet-config.json
 faucet-config.yaml

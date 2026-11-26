@@ -17,15 +17,17 @@ if [ -z "$DISABLE_NGINX" ]; then
 fi
 
 # Forward signals to child processes for graceful shutdown
-trap 'kill $NODE_PID ${NGINX_PID:-} 2>/dev/null; wait; exit' SIGTERM SIGINT
+trap 'kill "$NODE_PID" ${NGINX_PID:+"$NGINX_PID"} 2>/dev/null || true; wait; exit' SIGTERM SIGINT
 
 # Start the Node.js backend in foreground
 node --no-deprecation /app/bundle/powfaucet.cjs "$@" &
 NODE_PID=$!
-wait $NODE_PID
-EXIT_CODE=$?
+EXIT_CODE=0
+wait "$NODE_PID" || EXIT_CODE=$?
 
 # Kill nginx when node exits (if running)
-kill ${NGINX_PID:-} 2>/dev/null
-wait 2>/dev/null
-exit $EXIT_CODE
+if [ -n "${NGINX_PID:-}" ]; then
+  kill "$NGINX_PID" 2>/dev/null || true
+  wait "$NGINX_PID" 2>/dev/null || true
+fi
+exit "$EXIT_CODE"

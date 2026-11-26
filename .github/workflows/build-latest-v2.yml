@@ -24,12 +24,13 @@ jobs:
 
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@v4
+    - uses: pnpm/action-setup@v4
     - uses: actions/setup-node@v6
       with:
         node-version: ${{ env.NODE_VERSION }}
 
-    - run: npm ci
-    - run: npm run test-coverage
+    - run: pnpm install --frozen-lockfile
+    - run: pnpm run test-coverage
 
     - name: Upload coverage reports to Codecov
       uses: codecov/codecov-action@v6
@@ -47,20 +48,21 @@ jobs:
     - uses: actions/checkout@v6
 
     # setup global dependencies
+    - uses: pnpm/action-setup@v4
     - uses: actions/setup-node@v6
       with:
         node-version: ${{ env.NODE_VERSION }}
 
     # build server project
     - run: |
-        npm ci
-        npm run bundle
+        pnpm install --frozen-lockfile
+        pnpm run bundle
 
     # build client project
     - run: |
-        cd faucet-client
-        npm install
-        node ./build-client.js 
+        pnpm --dir faucet-client install --frozen-lockfile
+        pnpm --dir faucet-client run check-types
+        pnpm run build-client
 
     # package bundled release
     - name: Package bundled release
@@ -77,7 +79,7 @@ jobs:
         zip -r powfaucet-static.zip static
 
     # build binaries
-    - run: npm run package:binaries
+    - run: pnpm run package:binaries
     - run: node scripts/verify-packaged-runtime.mjs bin/server-linux
 
     # collect metadata
@@ -109,10 +111,11 @@ jobs:
     runs-on: windows-latest
     steps:
     - uses: actions/checkout@v6
+    - uses: pnpm/action-setup@v4
     - uses: actions/setup-node@v6
       with:
         node-version: 26.12.1
-    - run: npm ci
+    - run: pnpm install --frozen-lockfile
     - uses: actions/download-artifact@v8
       with:
         name: powfaucet-server-win.exe
